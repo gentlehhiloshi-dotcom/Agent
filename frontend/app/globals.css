@@ -1,0 +1,222 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+
+@custom-variant dark (&:is(.dark *));
+
+:root {
+  /* Dark theme as default - Enterprise RAG Knowledge Base */
+  --background: oklch(0.09 0 0);
+  --foreground: oklch(0.95 0 0);
+  --card: oklch(0.12 0 0);
+  --card-foreground: oklch(0.95 0 0);
+  --popover: oklch(0.14 0 0);
+  --popover-foreground: oklch(0.95 0 0);
+  --primary: oklch(0.65 0.2 250);
+  --primary-foreground: oklch(0.98 0 0);
+  --secondary: oklch(0.18 0 0);
+  --secondary-foreground: oklch(0.9 0 0);
+  --muted: oklch(0.16 0 0);
+  --muted-foreground: oklch(0.55 0 0);
+  --accent: oklch(0.65 0.2 250);
+  --accent-foreground: oklch(0.98 0 0);
+  --destructive: oklch(0.55 0.2 25);
+  --destructive-foreground: oklch(0.98 0 0);
+  --border: oklch(0.22 0 0);
+  --input: oklch(0.16 0 0);
+  --ring: oklch(0.65 0.2 250);
+  --chart-1: oklch(0.65 0.2 250);
+  --chart-2: oklch(0.7 0.15 160);
+  --chart-3: oklch(0.75 0.18 70);
+  --chart-4: oklch(0.6 0.25 300);
+  --chart-5: oklch(0.65 0.24 16);
+  --radius: 0.5rem;
+  --sidebar: oklch(0.11 0 0);
+  --sidebar-foreground: oklch(0.95 0 0);
+  --sidebar-primary: oklch(0.65 0.2 250);
+  --sidebar-primary-foreground: oklch(0.98 0 0);
+  --sidebar-accent: oklch(0.18 0 0);
+  --sidebar-accent-foreground: oklch(0.95 0 0);
+  --sidebar-border: oklch(0.2 0 0);
+  --sidebar-ring: oklch(0.65 0.2 250);
+  
+  /* Custom tokens for RAG UI */
+  --source-highlight: oklch(0.75 0.15 85);
+  --source-card: oklch(0.14 0 0);
+  --chat-user: oklch(0.16 0 0);
+  --chat-assistant: oklch(0.12 0 0);
+}
+
+.dark {
+  --background: oklch(0.09 0 0);
+  --foreground: oklch(0.95 0 0);
+  --card: oklch(0.12 0 0);
+  --card-foreground: oklch(0.95 0 0);
+  --popover: oklch(0.14 0 0);
+  --popover-foreground: oklch(0.95 0 0);
+  --primary: oklch(0.65 0.2 250);
+  --primary-foreground: oklch(0.98 0 0);
+  --secondary: oklch(0.18 0 0);
+  --secondary-foreground: oklch(0.9 0 0);
+  --muted: oklch(0.16 0 0);
+  --muted-foreground: oklch(0.55 0 0);
+  --accent: oklch(0.65 0.2 250);
+  --accent-foreground: oklch(0.98 0 0);
+  --destructive: oklch(0.55 0.2 25);
+  --destructive-foreground: oklch(0.98 0 0);
+  --border: oklch(0.22 0 0);
+  --input: oklch(0.16 0 0);
+  --ring: oklch(0.65 0.2 250);
+  --chart-1: oklch(0.65 0.2 250);
+  --chart-2: oklch(0.7 0.15 160);
+  --chart-3: oklch(0.75 0.18 70);
+  --chart-4: oklch(0.6 0.25 300);
+  --chart-5: oklch(0.65 0.24 16);
+  --sidebar: oklch(0.11 0 0);
+  --sidebar-foreground: oklch(0.95 0 0);
+  --sidebar-primary: oklch(0.65 0.2 250);
+  --sidebar-primary-foreground: oklch(0.98 0 0);
+  --sidebar-accent: oklch(0.18 0 0);
+  --sidebar-accent-foreground: oklch(0.95 0 0);
+  --sidebar-border: oklch(0.2 0 0);
+  --sidebar-ring: oklch(0.65 0.2 250);
+  
+  --source-highlight: oklch(0.75 0.15 85);
+  --source-card: oklch(0.14 0 0);
+  --chat-user: oklch(0.16 0 0);
+  --chat-assistant: oklch(0.12 0 0);
+}
+
+@theme inline {
+  --font-sans: 'Geist', 'Geist Fallback';
+  --font-mono: 'Geist Mono', 'Geist Mono Fallback';
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-source-highlight: var(--source-highlight);
+  --color-source-card: var(--source-card);
+  --color-chat-user: var(--chat-user);
+  --color-chat-assistant: var(--chat-assistant);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+}
+
+/* Hello Kitty 四套主题配色 */
+[data-theme="pink-white"] {
+  --hk-page: #f4e6ef;
+  --hk-header: linear-gradient(90deg, #b83280 0%, #d0609a 100%);
+  --hk-panel: #ffffff;
+  --hk-panel-2: #faf0f6;
+  --hk-primary: #c2187a;
+  --hk-primary-2: #d94f9b;
+  --hk-accent: #e8a8cc;
+  --hk-text: #4a1f3d;
+  --hk-text-muted: #8b5a78;
+  --hk-border: #e8b8d4;
+  --hk-user-bubble: linear-gradient(135deg, #c2187a, #e060a0);
+  --hk-bot-bubble: #ffffff;
+  --hk-bot-text: #3a1830;
+  --hk-sidebar: #fdf6fa;
+  --hk-rail: #ffffff;
+  --hk-chat-overlay: rgba(250, 240, 247, 0.86);
+  --hk-column-border: 4px solid #c2187a;
+}
+
+[data-theme="blue-white-red"] {
+  --hk-page: #f7f9ff;
+  --hk-header: linear-gradient(90deg, #d32f2f 0%, #ef5350 58%, #42a5f5 100%);
+  --hk-panel: #ffffff;
+  --hk-panel-2: #f8fbff;
+  --hk-primary: #d32f2f;
+  --hk-primary-2: #ef5350;
+  --hk-accent: #64b5f6;
+  --hk-text: #1f2d3d;
+  --hk-text-muted: #5f6f82;
+  --hk-border: #ffcdd2;
+  --hk-user-bubble: linear-gradient(135deg, #e53935, #ff7043);
+  --hk-bot-bubble: #ffffff;
+  --hk-bot-text: #1f2d3d;
+  --hk-sidebar: #ffffff;
+  --hk-rail: #fff7f7;
+  --hk-chat-overlay: rgba(255, 255, 255, 0.86);
+  --hk-column-border: 4px solid #d32f2f;
+}
+
+[data-theme="pink-black"] {
+  --hk-page: #0a090a;
+  --hk-header: linear-gradient(90deg, #d81b8b 0%, #ff3da8 100%);
+  --hk-panel: #141014;
+  --hk-panel-2: #1e171e;
+  --hk-primary: #ff1493;
+  --hk-primary-2: #ff4db8;
+  --hk-accent: #ff69b4;
+  --hk-text: #ffe8f4;
+  --hk-text-muted: #d89ec0;
+  --hk-border: #4a2040;
+  --hk-user-bubble: linear-gradient(135deg, #e91e8c, #ff4db8);
+  --hk-bot-bubble: #ffffff;
+  --hk-bot-text: #1a0818;
+  --hk-sidebar: #100d10;
+  --hk-rail: #181218;
+  --hk-chat-overlay: rgba(10, 9, 10, 0.82);
+  --hk-column-border: 4px solid #ff1493;
+}
+
+[data-theme="deep-purple"] {
+  --hk-page: #180810;
+  --hk-header: linear-gradient(90deg, #8b1040 0%, #c41e6a 100%);
+  --hk-panel: #221018;
+  --hk-panel-2: #2c1420;
+  --hk-primary: #d42a6a;
+  --hk-primary-2: #e84d88;
+  --hk-accent: #b83068;
+  --hk-text: #ffe8f0;
+  --hk-text-muted: #d9a0b8;
+  --hk-border: #5a2038;
+  --hk-user-bubble: linear-gradient(135deg, #a81850, #d42a6a);
+  --hk-bot-bubble: #ffffff;
+  --hk-bot-text: #2a0818;
+  --hk-sidebar: #140610;
+  --hk-rail: #1c0814;
+  --hk-chat-overlay: rgba(24, 8, 16, 0.84);
+  --hk-column-border: 4px solid #d42a6a;
+}
