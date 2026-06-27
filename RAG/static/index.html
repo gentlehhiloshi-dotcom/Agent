@@ -1,0 +1,921 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Hello Kitty 知识库 · 企业级 RAG 助手</title>
+    <!-- Google Fonts & 基础图标库 -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: linear-gradient(145deg, #ffe6f0 0%, #ffd9e8 100%);
+            height: 100vh;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* 可爱装饰：蝴蝶结、猫耳点缀 */
+        body::before {
+            content: "🎀";
+            font-size: 65px;
+            position: absolute;
+            top: 10px;
+            right: 20px;
+            opacity: 0.25;
+            pointer-events: none;
+            transform: rotate(10deg);
+            z-index: 0;
+        }
+
+        body::after {
+            content: "🐱";
+            font-size: 70px;
+            position: absolute;
+            bottom: 10px;
+            left: 15px;
+            opacity: 0.2;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* 主容器布局 */
+        .app-container {
+            display: flex;
+            height: 100vh;
+            width: 100%;
+            position: relative;
+            z-index: 2;
+            backdrop-filter: blur(0px);
+        }
+
+        /* ========= 左侧会话栏 (HelloKitty 风格) ========= */
+        .sidebar {
+            width: 280px;
+            background: rgba(255, 245, 250, 0.92);
+            backdrop-filter: blur(8px);
+            border-radius: 0 32px 32px 0;
+            box-shadow: 8px 0 24px rgba(255, 105, 180, 0.12);
+            display: flex;
+            flex-direction: column;
+            padding: 20px 12px;
+            border-right: 2px solid #ffb7c5;
+            transition: all 0.2s;
+        }
+
+        .logo-area {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 0 12px 20px 12px;
+            border-bottom: 2px dashed #ffbfd0;
+            margin-bottom: 20px;
+        }
+
+        .logo-icon {
+            font-size: 36px;
+            filter: drop-shadow(0 4px 6px #ff99bb);
+        }
+
+        .logo-text h2 {
+            font-size: 1.25rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #e84393, #ff6b9d);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+
+        .logo-text p {
+            font-size: 0.7rem;
+            color: #e85d8f;
+            font-weight: 500;
+        }
+
+        /* 知识库卡片 */
+        .knowledge-card {
+            background: #ffffffcc;
+            backdrop-filter: blur(4px);
+            border-radius: 28px;
+            padding: 12px 16px;
+            margin-bottom: 24px;
+            border: 1px solid #ffc0d0;
+            box-shadow: 0 4px 10px rgba(255, 128, 170, 0.1);
+            transition: all 0.2s;
+        }
+
+        .knowledge-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            cursor: pointer;
+            font-weight: 600;
+            color: #c43a6b;
+        }
+
+        .knowledge-header i {
+            font-size: 1.2rem;
+        }
+
+        .file-count-badge {
+            background: #ffb7c5;
+            border-radius: 40px;
+            padding: 2px 10px;
+            font-size: 0.75rem;
+            color: white;
+            font-weight: bold;
+        }
+
+        .file-list {
+            margin-top: 12px;
+            max-height: 180px;
+            overflow-y: auto;
+            font-size: 0.75rem;
+        }
+
+        .file-item {
+            background: #fff0f5;
+            border-radius: 20px;
+            padding: 6px 12px;
+            margin-bottom: 6px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: #aa4e73;
+            font-weight: 500;
+            border: 1px solid #ffe0e8;
+        }
+
+        .file-item i {
+            font-size: 0.8rem;
+        }
+
+        .upload-trigger {
+            margin-top: 12px;
+            background: #ff9ebe;
+            border: none;
+            border-radius: 60px;
+            padding: 6px 0;
+            font-size: 0.7rem;
+            font-weight: 600;
+            color: white;
+            width: 100%;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .upload-trigger:hover {
+            background: #ff88b0;
+        }
+
+        /* 会话列表 */
+        .sessions-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            padding: 0 8px;
+            margin-bottom: 12px;
+        }
+
+        .sessions-header h4 {
+            font-size: 0.85rem;
+            color: #c44574;
+            letter-spacing: 1px;
+        }
+
+        .new-session-btn {
+            background: none;
+            border: none;
+            color: #e86f9a;
+            font-size: 1.2rem;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .sessions-list {
+            flex: 1;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            padding-right: 4px;
+        }
+
+        .session-item {
+            background: #fff9fc;
+            border-radius: 28px;
+            padding: 10px 14px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            transition: all 0.15s;
+            cursor: pointer;
+            border: 1px solid #ffe2ed;
+        }
+
+        .session-item.active {
+            background: #ffe2ed;
+            border-left: 5px solid #ff82ae;
+            box-shadow: 0 2px 6px #ffb0c5;
+        }
+
+        .session-name {
+            font-size: 0.8rem;
+            font-weight: 500;
+            color: #a13e63;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 150px;
+        }
+
+        .session-actions {
+            display: flex;
+            gap: 8px;
+            opacity: 0.6;
+        }
+
+        .session-actions i {
+            font-size: 0.75rem;
+            color: #e07c9e;
+            cursor: pointer;
+        }
+
+        .session-actions i:hover {
+            opacity: 1;
+            color: #d43f75;
+        }
+
+        /* ========= 右侧聊天主区域 ========= */
+        .chat-main {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background: rgba(255, 250, 252, 0.7);
+            backdrop-filter: blur(6px);
+            border-radius: 32px 0 0 32px;
+            margin: 12px 12px 12px 0;
+            box-shadow: -4px 0 20px rgba(255, 150, 190, 0.15);
+            overflow: hidden;
+        }
+
+        .chat-header {
+            padding: 20px 28px;
+            border-bottom: 2px solid #ffd1df;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .session-title-editable {
+            font-weight: 700;
+            font-size: 1.2rem;
+            background: transparent;
+            border: none;
+            color: #b8426e;
+            padding: 5px 10px;
+            border-radius: 60px;
+            max-width: 280px;
+        }
+
+        .session-title-editable:focus {
+            outline: none;
+            background: #ffeef4;
+        }
+
+        .rename-icon {
+            background: none;
+            border: none;
+            color: #ed87ad;
+            cursor: pointer;
+            margin-left: 8px;
+        }
+
+        .messages-area {
+            flex: 1;
+            overflow-y: auto;
+            padding: 24px 28px;
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+        }
+
+        /* 气泡 */
+        .message {
+            display: flex;
+            gap: 12px;
+            align-items: flex-start;
+            max-width: 85%;
+        }
+
+        .message.user {
+            align-self: flex-end;
+            flex-direction: row-reverse;
+        }
+
+        .message-avatar {
+            width: 34px;
+            height: 34px;
+            background: #ffc0d0;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1rem;
+            flex-shrink: 0;
+        }
+
+        .message.user .message-avatar {
+            background: #ff8faf;
+        }
+
+        .message-bubble {
+            background: white;
+            border-radius: 24px;
+            padding: 10px 18px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.03);
+            border: 1px solid #ffdae6;
+            color: #3a2c31;
+            font-size: 0.9rem;
+            line-height: 1.45;
+        }
+
+        .message.user .message-bubble {
+            background: #ffeef4;
+            border-color: #ffb7ca;
+        }
+
+        /* 输入区 */
+        .input-area {
+            background: #fffbfd;
+            border-radius: 48px;
+            margin: 16px 24px 24px 24px;
+            padding: 6px 6px 6px 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            border: 1px solid #ffc1d4;
+            box-shadow: 0 4px 12px rgba(255, 128, 170, 0.1);
+        }
+
+        .input-area input {
+            flex: 1;
+            border: none;
+            background: transparent;
+            padding: 12px 0;
+            font-size: 0.9rem;
+            outline: none;
+            color: #2c1e24;
+        }
+
+        .input-area input::placeholder {
+            color: #dfb0c2;
+        }
+
+        .send-btn {
+            background: #ff99bc;
+            border: none;
+            border-radius: 40px;
+            width: 44px;
+            height: 44px;
+            color: white;
+            font-size: 1.2rem;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .send-btn:hover {
+            background: #ff7aa4;
+            transform: scale(0.96);
+        }
+
+        .upload-file-btn {
+            background: none;
+            border: none;
+            font-size: 1.3rem;
+            color: #f091b4;
+            cursor: pointer;
+        }
+
+        /* 自定义滚动条 */
+        ::-webkit-scrollbar {
+            width: 5px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #ffeef4;
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #ffb7cb;
+            border-radius: 10px;
+        }
+
+        /* 加载小猫咪 */
+        .typing-indicator {
+            display: flex;
+            gap: 5px;
+            padding: 8px 16px;
+        }
+        .typing-indicator span {
+            width: 8px;
+            height: 8px;
+            background: #ff8eb5;
+            border-radius: 50%;
+            animation: bounce 1.2s infinite;
+        }
+        @keyframes bounce {
+            0%, 60%, 100% { transform: translateY(0); }
+            30% { transform: translateY(-6px); }
+        }
+
+        .toast-msg {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #5c2e41e6;
+            color: #fff0f5;
+            padding: 8px 18px;
+            border-radius: 60px;
+            font-size: 0.8rem;
+            z-index: 999;
+        }
+    </style>
+</head>
+<body>
+<div class="app-container">
+    <!-- 左侧 -->
+    <div class="sidebar">
+        <div class="logo-area">
+            <div class="logo-icon">🎀🐱</div>
+            <div class="logo-text">
+                <h2>HelloKitty·知识库</h2>
+                <p>RAG · 多轮记忆 · 可爱生产力</p>
+            </div>
+        </div>
+
+        <!-- 知识库板块 -->
+        <div class="knowledge-card">
+            <div class="knowledge-header" id="toggleFileListBtn">
+                <span><i class="fas fa-database"></i>  📚 知识库宝箱</span>
+                <span class="file-count-badge" id="fileCountBadge">0</span>
+                <i class="fas fa-chevron-down" style="font-size: 12px;"></i>
+            </div>
+            <div id="fileListContainer" style="display: none;">
+                <div class="file-list" id="knowledgeFileList">
+                    <div style="color:#c46b8e; text-align:center; padding: 8px;">✨ 暂无文档，上传文件吧~</div>
+                </div>
+                <button class="upload-trigger" id="sidebarUploadBtn"><i class="fas fa-cloud-upload-alt"></i> 上传文档</button>
+                <input type="file" id="hiddenFileInput" multiple style="display:none" accept=".pdf,.docx,.pptx,.txt,.png,.jpg,.jpeg">
+            </div>
+        </div>
+
+        <div class="sessions-header">
+            <h4><i class="far fa-comment-dots"></i> 会话簿</h4>
+            <button class="new-session-btn" id="newSessionBtn"><i class="fas fa-plus-circle"></i></button>
+        </div>
+        <div class="sessions-list" id="sessionsList"></div>
+    </div>
+
+    <!-- 右侧聊天区域 -->
+    <div class="chat-main">
+        <div class="chat-header">
+            <div style="display: flex; align-items: center;">
+                <input type="text" id="currentSessionNameInput" class="session-title-editable" value="新对话" maxlength="30">
+                <button id="renameSessionBtn" class="rename-icon"><i class="fas fa-pencil-alt"></i></button>
+            </div>
+            <div style="font-size: 13px; background:#ffeef2; padding:5px 12px; border-radius: 30px; display:flex; align-items:center; gap:8px;">
+                <select id="chatModeSelect" style="border:none;background:transparent;font-size:13px;color:#c46b8e;cursor:pointer;">
+                    <option value="rag">📚 固定 RAG 问答</option>
+                    <option value="agent">🤖 Agent 智能对话</option>
+                </select>
+            </div>
+        </div>
+        <div class="messages-area" id="messagesContainer">
+            <div class="message assistant">
+                <div class="message-avatar">🐱</div>
+                <div class="message-bubble"> 嗨！我是HelloKitty助手~ 上传文档，开启智能问答叭 💖</div>
+            </div>
+        </div>
+        <div class="input-area">
+            <button class="upload-file-btn" id="chatUploadBtn"><i class="fas fa-paperclip"></i></button>
+            <input type="text" id="questionInput" placeholder="问问知识库里的内容..." autocomplete="off">
+            <button class="send-btn" id="sendBtn"><i class="fas fa-paper-plane"></i></button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // ---------- 全局变量 ----------
+    // 会话管理 (localStorage持久化)
+    let sessions = [];          // [{ id, name, createdAt, updatedAt }]
+    let currentSessionId = null;
+
+    // 知识库文件列表 (从后端获取)
+    let knowledgeFiles = [];     // [{ filename, status, num_chunks? }]
+
+    // 聊天历史缓存 (当前session的消息记录, 用于UI展示)
+    let currentMessages = [];    // { role, content }
+
+    // API 基础路径（UI 挂在 RAG :8001；Agent 单独 :8000）
+    const API_BASE = '/api';
+    const AGENT_API_BASE = localStorage.getItem('agent_api_base') || 'http://127.0.0.1:8000';
+
+    function getChatMode() {
+        return document.getElementById('chatModeSelect')?.value || 'rag';
+    }
+
+    // 辅助函数
+    function showToast(msg) {
+        let toast = document.createElement('div');
+        toast.className = 'toast-msg';
+        toast.innerText = msg;
+        document.body.appendChild(toast);
+        setTimeout(() => toast.remove(), 2500);
+    }
+
+    // 刷新知识库列表 (从后端获取成功入库文件)
+    async function fetchKnowledgeFiles() {
+        try {
+            const resp = await fetch(`${API_BASE}/knowledge/stats`);
+            if (resp.ok) {
+                const data = await resp.json();
+                knowledgeFiles = (data.files || []).map(f => ({ filename: f.filename, num_chunks: f.chunk_count }));
+                document.getElementById('fileCountBadge').innerText = knowledgeFiles.length;
+                renderFileList();
+            } else {
+                document.getElementById('fileCountBadge').innerText = knowledgeFiles.length;
+            }
+        } catch(e) {
+            console.log("暂无法获取文件列表");
+        }
+    }
+
+    function renderFileList() {
+        const container = document.getElementById('knowledgeFileList');
+        if (!container) return;
+        if (knowledgeFiles.length === 0) {
+            container.innerHTML = '<div style="color:#c46b8e; text-align:center; padding: 8px;">📭 暂无文档，上传文件吧~</div>';
+            return;
+        }
+        container.innerHTML = knowledgeFiles.map(f => `
+            <div class="file-item">
+                <i class="fas fa-file-alt"></i>
+                <span style="flex:1; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(f.filename)}</span>
+                <span style="font-size:10px;">✅</span>
+            </div>
+        `).join('');
+    }
+
+    // 上传并轮询任务 (异步入库)
+    async function uploadFile(file) {
+        const formData = new FormData();
+        formData.append('file', file);
+        try {
+            const res = await fetch(`${API_BASE}/upload`, { method: 'POST', body: formData });
+            if (!res.ok) throw new Error('上传失败');
+            const { task_id } = await res.json();
+            showToast(`📄 ${file.name} 已加入队列，后台入库中 🎀`);
+            // 轮询任务状态
+            pollTaskStatus(task_id, file.name);
+        } catch(err) {
+            showToast(`上传失败: ${err.message}`);
+        }
+    }
+
+    async function pollTaskStatus(taskId, filename) {
+        let attempts = 0;
+        const interval = setInterval(async () => {
+            attempts++;
+            try {
+                const resp = await fetch(`${API_BASE}/task/${taskId}`);
+                const data = await resp.json();
+                if (data.status === 'success') {
+                    clearInterval(interval);
+                    showToast(`✨ ${filename} 已入库成功！(块数:${data.num_chunks || 0})`);
+                    // 刷新知识库列表
+                    fetchKnowledgeFiles();
+                } else if (data.status === 'failed') {
+                    clearInterval(interval);
+                    showToast(`❌ ${filename} 入库失败: ${data.error_message}`);
+                } else if (attempts > 60) {
+                    clearInterval(interval);
+                    showToast(`⚠️ ${filename} 超时未完成，稍后查看`);
+                }
+            } catch(e) {
+                // do nothing
+            }
+        }, 3000);
+    }
+
+    // 批量上传处理
+    async function uploadFiles(files) {
+        if (files.length === 0) return;
+        const formData = new FormData();
+        for (let f of files) {
+            formData.append('files', f);
+        }
+        try {
+            const res = await fetch(`${API_BASE}/upload/batch`, { method: 'POST', body: formData });
+            if (!res.ok) throw new Error('批量上传失败');
+            const result = await res.json();
+            showToast(`批量上传: 已入队 ${result.queued_count} 个文件`);
+            // 轮询所有任务（简单处理：重新刷新知识库列表，后台异步入库）
+            setTimeout(() => fetchKnowledgeFiles(), 3000);
+        } catch(err) {
+            showToast(`批量上传出错: ${err.message}`);
+        }
+    }
+
+    // ---------- 聊天核心 ----------
+    async function sendMessage(question) {
+        if (!question.trim()) return;
+        if (!currentSessionId) createNewSession();
+
+        appendMessage('user', question);
+        const loadingId = appendTyping();
+        const mode = getChatMode();
+
+        try {
+            if (mode === 'agent') {
+                const resp = await fetch(`${AGENT_API_BASE}/api/agent/chat`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        session_id: currentSessionId,
+                        question: question,
+                        persist: true,
+                    }),
+                });
+                removeTyping(loadingId);
+                if (!resp.ok) {
+                    const errText = await resp.text();
+                    appendMessage('assistant', `😿 Agent 出错: ${errText}`);
+                    return;
+                }
+                const data = await resp.json();
+                let answer = data.answer || '';
+                if (data.tools_used && data.tools_used.length) {
+                    answer += `\n\n🛠 使用工具: ${data.tools_used.join(', ')}`;
+                }
+                appendMessage('assistant', answer);
+                currentMessages.push({ role: 'user', content: question });
+                currentMessages.push({ role: 'assistant', content: answer });
+            } else {
+                const resp = await fetch(`${API_BASE}/chat`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ session_id: currentSessionId, question: question })
+                });
+                removeTyping(loadingId);
+                if (!resp.ok) {
+                    const errText = await resp.text();
+                    appendMessage('assistant', `😿 出错了: ${errText}`);
+                    return;
+                }
+                const data = await resp.json();
+                appendMessage('assistant', data.answer);
+                if (data.history) {
+                    currentMessages = data.history.map(h => ({ role: h.role, content: h.content }));
+                    renderMessagesFromHistory(currentMessages);
+                } else {
+                    currentMessages.push({ role: 'user', content: question });
+                    currentMessages.push({ role: 'assistant', content: data.answer });
+                    renderMessagesFromHistory(currentMessages);
+                }
+            }
+
+            const session = sessions.find(s => s.id === currentSessionId);
+            if (session && (session.name === '新对话' || session.name === '' || session.name === '未命名')) {
+                let newName = question.length > 20 ? question.slice(0, 18) + '...' : question;
+                if (newName.length < 2) newName = '可爱问答';
+                updateSessionName(currentSessionId, newName);
+                document.getElementById('currentSessionNameInput').value = newName;
+            }
+        } catch(e) {
+            removeTyping(loadingId);
+            appendMessage('assistant', mode === 'agent'
+                ? 'Agent 连不上～请先启动 python main.py (:8000)'
+                : '网络小波浪🌊 请稍后再试～');
+        }
+    }
+
+    function appendMessage(role, content) {
+        const container = document.getElementById('messagesContainer');
+        const div = document.createElement('div');
+        div.className = `message ${role}`;
+        const avatar = role === 'user' ? '🐱‍👤' : '🐱';
+        div.innerHTML = `
+            <div class="message-avatar">${role === 'user' ? '🌸' : '🎀'}</div>
+            <div class="message-bubble">${escapeHtml(content).replace(/\n/g, '<br>')}</div>
+        `;
+        container.appendChild(div);
+        container.scrollTop = container.scrollHeight;
+        return div;
+    }
+
+    function appendTyping() {
+        const container = document.getElementById('messagesContainer');
+        const div = document.createElement('div');
+        div.className = 'message assistant typing-indicator-wrapper';
+        div.innerHTML = `<div class="message-avatar">🐱</div><div class="typing-indicator"><span></span><span></span><span></span></div>`;
+        container.appendChild(div);
+        container.scrollTop = container.scrollHeight;
+        return div;
+    }
+    function removeTyping(el) { if(el && el.remove) el.remove(); }
+
+    function renderMessagesFromHistory(messages) {
+        const container = document.getElementById('messagesContainer');
+        container.innerHTML = '';
+        if (!messages.length) {
+            container.innerHTML = `<div class="message assistant">
+                <div class="message-avatar">🐱</div>
+                <div class="message-bubble">✨ 开始对话吧，我能根据知识库回答你~</div>
+            </div>`;
+        } else {
+            messages.forEach(m => {
+                const msgDiv = document.createElement('div');
+                msgDiv.className = `message ${m.role}`;
+                msgDiv.innerHTML = `
+                    <div class="message-avatar">${m.role === 'user' ? '🌸' : '🎀'}</div>
+                    <div class="message-bubble">${escapeHtml(m.content).replace(/\n/g, '<br>')}</div>
+                `;
+                container.appendChild(msgDiv);
+            });
+        }
+        container.scrollTop = container.scrollHeight;
+    }
+
+    // ---------- 会话管理 ----------
+    function loadSessionsFromStorage() {
+        const stored = localStorage.getItem('hellokitty_sessions');
+        if (stored) {
+            sessions = JSON.parse(stored);
+        } else {
+            // 默认创建一个会话
+            const defaultId = generateUUID();
+            sessions = [{ id: defaultId, name: '新对话', createdAt: Date.now(), updatedAt: Date.now() }];
+            saveSessions();
+        }
+        if (!currentSessionId && sessions.length) currentSessionId = sessions[0].id;
+        renderSessionsList();
+        loadChatHistoryForCurrentSession();
+    }
+
+    function saveSessions() {
+        localStorage.setItem('hellokitty_sessions', JSON.stringify(sessions));
+    }
+
+    function renderSessionsList() {
+        const container = document.getElementById('sessionsList');
+        container.innerHTML = '';
+        sessions.forEach(sess => {
+            const div = document.createElement('div');
+            div.className = `session-item ${currentSessionId === sess.id ? 'active' : ''}`;
+            div.innerHTML = `
+                <span class="session-name" title="${escapeHtml(sess.name)}">${escapeHtml(sess.name)}</span>
+                <div class="session-actions">
+                    <i class="fas fa-edit rename-session" data-id="${sess.id}" data-name="${escapeHtml(sess.name)}"></i>
+                    <i class="fas fa-trash-alt delete-session" data-id="${sess.id}"></i>
+                </div>
+            `;
+            div.addEventListener('click', (e) => {
+                if(e.target.classList.contains('rename-session') || e.target.classList.contains('delete-session')) return;
+                switchSession(sess.id);
+            });
+            container.appendChild(div);
+        });
+        // 绑定重命名删除事件
+        document.querySelectorAll('.rename-session').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const id = btn.getAttribute('data-id');
+                const oldName = btn.getAttribute('data-name') || '';
+                const newName = prompt('给会话起一个可爱的名字吧 💌', oldName);
+                if(newName && newName.trim()) updateSessionName(id, newName.trim());
+            });
+        });
+        document.querySelectorAll('.delete-session').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const id = btn.getAttribute('data-id');
+                if(sessions.length <= 1) { showToast('至少要保留一个会话哟~'); return; }
+                deleteSessionById(id);
+            });
+        });
+    }
+
+    function updateSessionName(sessionId, newName) {
+        const idx = sessions.findIndex(s => s.id === sessionId);
+        if(idx !== -1) {
+            sessions[idx].name = newName.slice(0, 28);
+            sessions[idx].updatedAt = Date.now();
+            saveSessions();
+            renderSessionsList();
+            if(currentSessionId === sessionId) {
+                document.getElementById('currentSessionNameInput').value = newName;
+            }
+        }
+    }
+
+    function deleteSessionById(id) {
+        const idx = sessions.findIndex(s => s.id === id);
+        if(idx !== -1) sessions.splice(idx,1);
+        saveSessions();
+        if(currentSessionId === id) {
+            currentSessionId = sessions[0].id;
+            loadChatHistoryForCurrentSession();
+        }
+        renderSessionsList();
+    }
+
+    function switchSession(id) {
+        if(currentSessionId === id) return;
+        currentSessionId = id;
+        renderSessionsList();
+        loadChatHistoryForCurrentSession();
+        const sess = sessions.find(s=>s.id===id);
+        if(sess) document.getElementById('currentSessionNameInput').value = sess.name;
+    }
+
+    async function loadChatHistoryForCurrentSession() {
+        // 调用 GET /api/chat/history/{session_id} 获取历史 (需后端提供)
+        try {
+            const resp = await fetch(`${API_BASE}/chat/history/${currentSessionId}`);
+            if (resp.ok) {
+                const history = await resp.json(); // 期望 ChatMessageRead 数组
+                currentMessages = history.map(h => ({ role: h.role, content: h.content }));
+                renderMessagesFromHistory(currentMessages);
+            } else {
+                // 降级: 清空当前历史，只能重新开始
+                currentMessages = [];
+                renderMessagesFromHistory([]);
+            }
+        } catch(e) {
+            currentMessages = [];
+            renderMessagesFromHistory([]);
+        }
+    }
+
+    function createNewSession() {
+        const newId = generateUUID();
+        sessions.unshift({ id: newId, name: '新对话', createdAt: Date.now(), updatedAt: Date.now() });
+        saveSessions();
+        currentSessionId = newId;
+        currentMessages = [];
+        renderMessagesFromHistory([]);
+        renderSessionsList();
+        document.getElementById('currentSessionNameInput').value = '新对话';
+        showToast('新会话 🧸 开始提问吧');
+    }
+
+    function generateUUID() { return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) { var r = Math.random()*16|0,v=c=='x'?r:(r&0x3|0x8);return v.toString(16);});}
+
+    function escapeHtml(str) { if(!str) return ''; return str.replace(/[&<>]/g, function(m){if(m==='&') return '&amp;';if(m==='<') return '&lt;';if(m==='>') return '&gt;';return m;}); }
+
+    // ---------- UI事件 ----------
+    document.getElementById('toggleFileListBtn')?.addEventListener('click', () => {
+        const cont = document.getElementById('fileListContainer');
+        if (cont) cont.style.display = cont.style.display === 'none' ? 'block' : 'none';
+    });
+    const fileInput = document.getElementById('hiddenFileInput');
+    document.getElementById('sidebarUploadBtn')?.addEventListener('click', () => fileInput.click());
+    document.getElementById('chatUploadBtn')?.addEventListener('click', () => fileInput.click());
+    fileInput.addEventListener('change', (e) => {
+        if(e.target.files.length) uploadFiles(Array.from(e.target.files));
+        fileInput.value = '';
+    });
+    document.getElementById('sendBtn')?.addEventListener('click', () => {
+        const inp = document.getElementById('questionInput');
+        if(inp.value.trim()) sendMessage(inp.value.trim());
+        inp.value = '';
+    });
+    document.getElementById('questionInput')?.addEventListener('keypress', (e) => {
+        if(e.key === 'Enter') { e.preventDefault(); document.getElementById('sendBtn').click(); }
+    });
+    document.getElementById('renameSessionBtn')?.addEventListener('click', () => {
+        const newName = prompt('重命名当前会话', document.getElementById('currentSessionNameInput').value);
+        if(newName && currentSessionId) updateSessionName(currentSessionId, newName);
+    });
+    document.getElementById('newSessionBtn')?.addEventListener('click', () => createNewSession());
+
+    // 初始化
+    async function init() {
+        loadSessionsFromStorage();
+        await fetchKnowledgeFiles();
+        // 附加: 若没有当前会话，默认选中第一个
+        if(currentSessionId) loadChatHistoryForCurrentSession();
+        setInterval(fetchKnowledgeFiles, 30000);
+    }
+    init();
+</script>
+</body>
+</html>

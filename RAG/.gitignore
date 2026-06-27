@@ -1,0 +1,66 @@
+# ---------- 个人笔记（勿提交） ----------
+说明.txt
+
+# ---------- 私有设计稿 / 流程图（仓库根目录，相对 RAG 子目录为 ../） ----------
+../Agent*.docx
+../Agent*.pdf
+*流程图*.docx
+*流程图*.pdf
+
+# ---------- 用户文档格式（uploads 已忽略，此处防止误放根目录） ----------
+/*.docx
+/*.pdf
+/*.doc
+
+# ---------- 密钥与本地配置 ----------
+.env
+.env.local
+.env.*.local
+
+# ---------- Python ----------
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+dist/
+*.egg-info/
+.eggs/
+*.egg
+.venv/
+venv/
+env/
+
+# ---------- 测试 / 类型检查 ----------
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# ---------- IDE ----------
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# ---------- 项目数据（勿提交用户文档与向量库） ----------
+uploads/*
+!uploads/.gitkeep
+data/
+logs/*
+!logs/.gitkeep
+chroma.log
+
+# ---------- Celery ----------
+celerybeat-schedule
+celerybeat.pid
+
+# ---------- OS ----------
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ---------- Alembic（本地库快照，按需保留 versions/） ----------
+# alembic/versions/  # 若迁移脚本要进仓库，不要忽略此项

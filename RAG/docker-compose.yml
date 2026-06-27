@@ -1,0 +1,147 @@
+# 企业级 RAG + Agent — Docker Compose（双服务架构）
+# 用法：
+#   copy .env.example .env
+#   docker compose up -d
+#
+# 访问：
+#   RAG UI + 上传/问答  http://localhost:8001/ui/
+#   RAG API 文档        http://localhost:8001/docs
+#   Agent API 文档      http://localhost:8000/docs
+
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: rag-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_PASSWORD:-rag_root_pass}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-rag_chat}
+      TZ: Asia/Shanghai
+    ports:
+      - "${MYSQL_PORT:-3306}:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-p${MYSQL_PASSWORD:-rag_root_pass}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+
+  redis:
+    image: redis:7-alpine
+    container_name: rag-redis
+    restart: unless-stopped
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    volumes:
+      - redis_data:/data
+    command: redis-server --appendonly yes
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  chroma:
+    image: chromadb/chroma:0.5.23
+    container_name: rag-chroma
+    restart: unless-stopped
+    ports:
+      - "${CHROMA_PORT:-8002}:8000"
+    volumes:
+      - chroma_data:/chroma/chroma
+    environment:
+      IS_PERSISTENT: "TRUE"
+      ANONYMIZED_TELEMETRY: "FALSE"
+
+  rag-api:
+    build: .
+    container_name: rag-api
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      MYSQL_HOST: mysql
+      MYSQL_PORT: 3306
+      REDIS_URL: redis://redis:6379/0
+      CELERY_BROKER_URL: redis://redis:6379/0
+      CELERY_RESULT_BACKEND: redis://redis:6379/1
+      CHROMA_HOST: chroma
+      CHROMA_PORT: 8000
+      LOG_DIR: /app/logs
+      RAG_API_PORT: 8001
+    command: ["uvicorn", "rag_toolkit.main:app", "--host", "0.0.0.0", "--port", "8001"]
+    ports:
+      - "${RAG_API_PORT:-8001}:8001"
+    volumes:
+      - ./uploads:/app/uploads
+      - ./logs:/app/logs
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      chroma:
+        condition: service_started
+
+  agent-api:
+    build: .
+    container_name: agent-api
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      MYSQL_HOST: mysql
+      MYSQL_PORT: 3306
+      REDIS_URL: redis://redis:6379/0
+      LOG_DIR: /app/logs
+      AGENT_API_PORT: 8000
+      RAG_API_BASE_URL: http://rag-api:8001
+    command: ["uvicorn", "agent.main:app", "--host", "0.0.0.0", "--port", "8000"]
+    ports:
+      - "${AGENT_API_PORT:-8000}:8000"
+    volumes:
+      - ./uploads:/app/uploads
+      - ./logs:/app/logs
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rag-api:
+        condition: service_started
+
+  worker:
+    build: .
+    container_name: rag-worker
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      MYSQL_HOST: mysql
+      MYSQL_PORT: 3306
+      REDIS_URL: redis://redis:6379/0
+      CELERY_BROKER_URL: redis://redis:6379/0
+      CELERY_RESULT_BACKEND: redis://redis:6379/1
+      CHROMA_HOST: chroma
+      CHROMA_PORT: 8000
+      LOG_DIR: /app/logs
+    command: ["celery", "-A", "rag_toolkit.tasks.celery_app", "worker", "-Q", "ingest", "-l", "info"]
+    volumes:
+      - ./uploads:/app/uploads
+      - ./logs:/app/logs
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      chroma:
+        condition: service_started
+      rag-api:
+        condition: service_started
+
+volumes:
+  mysql_data:
+  redis_data:
+  chroma_data:
